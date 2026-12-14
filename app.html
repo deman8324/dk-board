@@ -55,6 +55,15 @@ pre.brief{white-space:pre-wrap;font-family:inherit;font-size:14px;margin:0;line-
 #mic.on{background:var(--red);animation:pl 1s infinite}
 @keyframes pl{50%{transform:scale(1.08)}}
 #vbar{position:fixed;left:12px;right:96px;bottom:138px;background:#fff;border:1px solid var(--ln);border-radius:12px;padding:10px 12px;font-size:15px;z-index:20;box-shadow:0 2px 8px rgba(0,0,0,.12)}
+#pcWrap{position:relative;touch-action:manipulation}
+#pcImg{width:100%;display:block;border:1px solid var(--ln);border-radius:6px;background:#dde3ea;min-height:120px}
+#pcMark{position:absolute;width:36px;height:36px;margin:-18px 0 0 -18px;border:3px solid #e53935;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 8px rgba(0,0,0,.4);pointer-events:none}
+#pcMark:after{content:'';position:absolute;left:50%;top:50%;width:6px;height:6px;margin:-3px 0 0 -3px;background:#e53935;border-radius:50%}
+#pcBar{position:fixed;left:0;right:0;bottom:62px;background:#fff8e1;border-top:2px solid var(--amb);padding:10px 12px;display:flex;gap:8px;align-items:center;z-index:25;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+#pcBar span{flex:1;font-size:14px}
+.pcTools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
+.pcTools .btn{padding:8px 11px;font-size:14px}
+.pcTools .btn.on{background:var(--b);color:#fff}
 .hide{display:none!important}
 .small{font-size:12px}
 </style>
@@ -91,7 +100,14 @@ pre.brief{white-space:pre-wrap;font-family:inherit;font-size:14px;margin:0;line-
     <div class="chips" id="chips"></div>
     <div id="msgs"></div>
   </section>
+  <section id="v-pc" class="hide">
+    <div class="pcTools"><span id="pcMons" style="display:contents"></span><button class="btn l" id="pcRe">새로고침</button><button class="btn l" id="pcZoom">확대</button><button class="btn l" id="pcUp">▲ 위로</button><button class="btn l" id="pcDn">▼ 아래로</button></div>
+    <p class="mu small" id="pcInfo" style="margin:0 0 6px">회사 PC 화면을 불러옵니다.</p>
+    <div id="pcWrap"><img id="pcImg" alt="회사 PC 화면"><div id="pcMark" class="hide"></div></div>
+    <p class="mu small" style="margin:8px 0 0">누를 곳을 탭하면 빨간 표시가 생깁니다. 아래 '여기 누르기'를 눌러야 PC에서 눌립니다. 두 손가락으로 벌려서 크게 볼 수 있습니다.</p>
+  </section>
 </main>
+<div id="pcBar" class="hide"><span id="pcBarT">빨간 표시 자리를 PC에서 누를까요?</span><button class="btn" id="pcGo">여기 누르기</button><button class="btn l" id="pcNo">취소</button></div>
 <div id="box" class="hide"><textarea id="tx" placeholder="PC Claude에게 시킬 일"></textarea><button class="btn" id="send">보내기</button><button class="btn r hide" id="stop">멈춤</button></div>
 <button id="mic" class="hide" aria-label="말로 시키기">🎤</button>
 <div id="vbar" class="hide"></div>
@@ -99,6 +115,7 @@ pre.brief{white-space:pre-wrap;font-family:inherit;font-size:14px;margin:0;line-
   <button data-v="home"><b>☀</b>요약</button>
   <button data-v="inbox"><b>✔</b>승인함</button>
   <button data-v="chat"><b>💬</b>Claude 대화</button>
+  <button data-v="pc"><b>🖥</b>PC 화면</button>
 </nav>
 <script>
 const CFG = {"topic": "dkapp/80b1f6582f9c8a2f882a1709", "pcpub": "BNR6rGR2ldduSiVmjE1TZvUIKI/FNyKMPujh32NX2V9v/liTc966IvsRJPGZcUoDbmTUxzgZe9haVfCh8Auh3Zk=", "brokers": ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt"], "menus": [{"id": "sale", "\uc774\ub984": "\ud310\ub9e4\uc785\ub825", "\uc548\ub0b4": "\uc608) \uc21c\uc0ad \ucc30\uc21c\ub300 1kg 20\uac1c \ub2e8\uac00 5,500(VAT\ud3ec\ud568) \ub0b4\uc77c \ucd9c\uace0", "\uc790\uac00\uc0ac\uc6a9": false}, {"id": "buy", "\uc774\ub984": "\uad6c\ub9e4\uc785\ub825", "\uc548\ub0b4": "\uc608) \uc624\ub298 \u25cb\u25cb\uc0c1\uc0ac \ubb3c\uc5ff 19kg 10\ud1b5 \uc785\uace0, \ub2e8\uac00 \u25cb\u25cb\uc6d0", "\uc790\uac00\uc0ac\uc6a9": false}, {"id": "exp", "\uc774\ub984": "\uc9c0\ucd9c\uacb0\uc758\uc11c", "\uc548\ub0b4": "\uc608) \uc54c\ub9ac\ubbf8 \uacb0\uc81c\uc694\uccad \uc911 \u25cb\u25cb\uc0c1\uc0ac \uac74, \uc774\ubc88 \uc8fc \uc18c\ubaa8\ud488\ube44", "\uc790\uac00\uc0ac\uc6a9": false}, {"id": "ship", "\uc774\ub984": "\ud0dd\ubc30 \uc811\uc218", "\uc548\ub0b4": "\ubc1b\ub294\ubd84\ub9c8\ub2e4 \ud55c \uc904: \uc774\ub984 / \uc804\ud654 / \uc8fc\uc18c / \uc0c1\uc790 \uc218 / \ud488\ubaa9 / \uc694\uccad\ud55c \ubd84", "\uc790\uac00\uc0ac\uc6a9": true}, {"id": "ask", "\uc774\ub984": "\ud55c \uc904 \uc9c0\uc2dc", "\uc548\ub0b4": "\uc2b9\uc778\ud568\uc5d0 \ud55c \uc904\ub85c \uc2dc\ud0a4\ub4ef \uc801\uae30 (\uc608: \uc2e0\uc758\uc8fc\uc21c\ub300\uad6d \uc0d8\ud50c \ud0dd\ubc30 \ubcf4\ub0b4\uc918)", "\uc790\uac00\uc0ac\uc6a9": false}]};
@@ -182,6 +199,7 @@ class Link {
     let env; try { env = JSON.parse(s); } catch { return; }
     let msg; try { msg = await unseal(this.dev.key, 'r|' + this.dev.id, env); } catch { return; }
     if (msg.re === 'push') return this.hooks.push && this.hooks.push(msg);
+    if (msg.re === 'part') return this.hooks.part && this.hooks.part(msg);
     const w = this.wait.get(msg.re); if (w) { this.wait.delete(msg.re); w(msg); }
   }
   async ask(kind, args = {}, timeout = 15000, withPub = false) {
@@ -221,14 +239,15 @@ function state(on) { $('st').className = on ? 'on' : 'bad'; $('stT').textContent
 
 function show(v, noload) {
   view = v; ls.set('view', v);
-  $('mic').classList.toggle('hide', v === 'pair');
-  for (const s of ['pair', 'home', 'inbox', 'chat']) $('v-' + s).classList.toggle('hide', s !== v);
+  $('mic').classList.toggle('hide', v === 'pair' || v === 'pc');
+  if (v !== 'pc') pcCancel();
+  for (const s of ['pair', 'home', 'inbox', 'chat', 'pc']) $('v-' + s).classList.toggle('hide', s !== v);
   $('nav').classList.toggle('hide', v === 'pair');
   $('box').classList.toggle('hide', v !== 'chat');
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   $('main').style.paddingBottom = v === 'chat' ? '150px' : '90px';
   if (noload) return;
-  if (v === 'home') loadHome(); if (v === 'inbox') loadInbox(); if (v === 'chat') renderChat(true);
+  if (v === 'home') loadHome(); if (v === 'inbox') loadInbox(); if (v === 'chat') renderChat(true); if (v === 'pc') pcShot();
 }
 
 // 등록
@@ -414,11 +433,71 @@ function listen() {
   try { rec.start(); } catch (e) { voice.rec = null; $('mic').classList.remove('on'); vbar('마이크를 켜지 못했습니다: ' + e.message); }
 }
 
+// ── PC 화면: 사진을 보고, 사람이 고른 자리만 '여기 누르기'로 누름 ──
+const pc = { mon: ls.get('pcMon', 0), reg: null, hdr: null, mark: null, pick: false, busy: false, parts: new Map(), mons: [] };
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+function pcPart(m) { let a = pc.parts.get(m.sid); if (!a) { a = []; pc.parts.set(m.sid, a); } a[m.i] = m.d; if (pc.parts.size > 6) pc.parts.delete(pc.parts.keys().next().value); }
+function pcInfo(t) { $('pcInfo').textContent = t; }
+function pcCancel() { pc.mark = null; $('pcMark').classList.add('hide'); $('pcBar').classList.add('hide'); }
+function pcBtns() {
+  $('pcZoom').textContent = pc.reg ? '전체 보기' : pc.pick ? '확대 취소' : '확대';
+  $('pcZoom').classList.toggle('on', pc.pick);
+  $('pcMons').innerHTML = pc.mons.length > 1 ? pc.mons.map((m, i) => `<button class="btn l${i === pc.mon && !pc.reg ? ' on' : ''}" data-i="${i}">화면${i + 1}</button>`).join('') : '';
+  $('pcMons').querySelectorAll('button').forEach(b => b.onclick = () => { pc.mon = +b.dataset.i; ls.set('pcMon', pc.mon); pc.reg = null; pc.pick = false; pcShot(); });
+}
+async function pcShot() {
+  if (pc.busy) return;
+  pc.busy = true; pcCancel(); pcInfo('PC 화면 받는 중…');
+  try {
+    const r = await link.ask('pc_shot', { mon: pc.mon, reg: pc.reg, maxw: pc.reg ? 2000 : 1400 }, 30000);
+    if (!r.ok) { pcInfo(r.msg || '화면을 받지 못했습니다.'); return checkPending(r); }
+    pc.mons = r.mons || []; pc.mon = r.mon;
+    let a = [];
+    for (let i = 0; i < 80; i++) { a = pc.parts.get(r.sid) || []; if (a.filter(Boolean).length >= r.n) break; await sleep(250); }
+    if (a.filter(Boolean).length < r.n) { pcInfo('화면 조각이 덜 왔습니다. 새로고침을 눌러 주세요.'); return; }
+    pc.parts.delete(r.sid);
+    await new Promise(ok => { $('pcImg').onload = ok; $('pcImg').onerror = ok; $('pcImg').src = 'data:image/jpeg;base64,' + a.join(''); });
+    pc.hdr = r;
+    pcInfo(`${r.at} 화면${pc.reg ? ' (확대)' : pc.mons.length > 1 ? ' · 화면' + (pc.mon + 1) : ''} · ${pc.pick ? '확대할 곳을 탭하세요' : '누를 곳을 탭하세요'}`);
+  } finally { pc.busy = false; pcBtns(); }
+}
+function pcTap(e) {
+  const h = pc.hdr; if (!h || pc.busy) return;
+  const b = $('pcImg').getBoundingClientRect(), fx = (e.clientX - b.left) / b.width, fy = (e.clientY - b.top) / b.height;
+  if (fx < 0 || fy < 0 || fx > 1 || fy > 1) return;
+  const x = Math.round(h.x + fx * h.w), y = Math.round(h.y + fy * h.h);
+  if (pc.pick) {
+    const m = pc.mons[pc.mon] || { x: h.x, y: h.y, w: h.w, h: h.h };
+    const w = Math.round(m.w * 0.4), hh = Math.round(Math.min(m.h, w * 1.3));
+    pc.reg = { x: Math.round(Math.min(Math.max(x - w / 2, m.x), m.x + m.w - w)), y: Math.round(Math.min(Math.max(y - hh / 2, m.y), m.y + m.h - hh)), w, h: hh };
+    pc.pick = false; return pcShot();
+  }
+  pc.mark = { sid: h.sid, x, y };
+  const k = $('pcMark'); k.style.left = (fx * 100) + '%'; k.style.top = (fy * 100) + '%'; k.classList.remove('hide');
+  $('pcBarT').textContent = '빨간 표시 자리를 PC에서 누를까요?';
+  $('pcBar').classList.remove('hide');
+}
+async function pcGo() {
+  const m = pc.mark; if (!m) return;
+  $('pcGo').disabled = true; $('pcBarT').textContent = '누르는 중…';
+  const r = await link.ask('pc_click', m, 15000);
+  $('pcGo').disabled = false; pcCancel();
+  if (!r.ok) { pcInfo(r.msg || '누르지 못했습니다.'); if (r.changed) setTimeout(pcShot, 1500); return checkPending(r); }
+  pcInfo('눌렀습니다. 바뀐 화면 받는 중…'); await sleep(1200); pcShot();
+}
+async function pcScroll(dy) {
+  const h = pc.hdr; if (!h || pc.busy) return;
+  const p = pc.mark || { x: Math.round(h.x + h.w / 2), y: Math.round(h.y + h.h / 2) };
+  const r = await link.ask('pc_scroll', { sid: h.sid, x: p.x, y: p.y, dy }, 15000);
+  if (!r.ok) return pcInfo(r.msg || '움직이지 못했습니다.');
+  await sleep(600); pcShot();
+}
+
 async function main() {
   if (!globalThis.crypto?.subtle) { document.body.innerHTML = '<p style="padding:20px">이 브라우저에서는 열 수 없습니다(https 필요).</p>'; return; }
   dev = await loadDev().catch(() => null);
   if (!dev) { dev = await makeDevice(); await saveDev(dev); }
-  link = new Link(dev, { state, push: m => absorb(m) });
+  link = new Link(dev, { state, push: m => absorb(m), part: pcPart });
   link.start();
   $('menus').innerHTML = MENUS.map(m => `<button data-id="${esc(m.id)}">${esc(m.이름)}</button>`).join('');
   $('menus').querySelectorAll('button').forEach(b => b.onclick = () => setMode(mode === b.dataset.id ? null : b.dataset.id));
@@ -430,6 +509,9 @@ async function main() {
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.v));
   $('pairBtn').onclick = () => pair(false); $('pairAgain').onclick = () => pair(true);
   $('homeRe').onclick = loadHome; $('inRe').onclick = loadInbox;
+  $('pcImg').onclick = pcTap; $('pcGo').onclick = pcGo; $('pcNo').onclick = pcCancel; $('pcRe').onclick = pcShot;
+  $('pcZoom').onclick = () => { if (pc.reg) { pc.reg = null; pc.pick = false; pcShot(); } else { pc.pick = !pc.pick; pcCancel(); pcBtns(); pcInfo(pc.pick ? '확대할 곳을 탭하세요' : '누를 곳을 탭하세요'); } };
+  $('pcUp').onclick = () => pcScroll(3); $('pcDn').onclick = () => pcScroll(-3);
   $('send').onclick = send; $('stop').onclick = () => link.ask('chat_stop', { job: chat.job });
   $('chatNew').onclick = () => { if (chat.job && !chat.done) return; chat = { sid: null, job: null, msgs: [], done: true, title: '' }; saveChat(); renderChat(); };
   setInterval(poll, 5000);
