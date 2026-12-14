@@ -1,8 +1,8 @@
 {
   "id": "./app.html",
-  "name": "?寃??낅Т??,
-  "short_name": "?寃쎌뾽臾?,
-  "description": "?寃쎌떇??泥?＜怨듭옣 ?낅Т??(?대???",
+  "name": "대경 업무앱",
+  "short_name": "대경업무",
+  "description": "대경식품 청주공장 업무앱 (휴대폰)",
   "lang": "ko",
   "start_url": "./app.html",
   "scope": "./",
