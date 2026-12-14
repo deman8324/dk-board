@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#0067c0">
+<title>대경 업무앱</title>
+<style>
+:root{--b:#0067c0;--bg:#f4f6f9;--card:#fff;--tx:#1d2733;--mu:#6b7785;--ln:#e3e8ee;--red:#c62828;--grn:#2e7d32;--amb:#b26a00}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:Pretendard,"Malgun Gothic","Apple SD Gothic Neo",sans-serif;background:var(--bg);color:var(--tx);font-size:16px;display:flex;flex-direction:column}
+header{background:var(--b);color:#fff;padding:12px 16px calc(12px);display:flex;align-items:center;gap:10px;padding-top:max(12px,env(safe-area-inset-top))}
+header h1{font-size:18px;margin:0;flex:1}
+#st{font-size:12px;display:flex;align-items:center;gap:6px;opacity:.95}
+#st i{width:9px;height:9px;border-radius:50%;background:#aab;display:inline-block}
+#st.on i{background:#6ee07a}#st.bad i{background:#ff8a80}
+main{flex:1;overflow:auto;padding:12px 12px 90px}
+nav{position:fixed;left:0;right:0;bottom:0;background:#fff;border-top:1px solid var(--ln);display:flex;padding-bottom:env(safe-area-inset-bottom)}
+nav button{flex:1;border:0;background:none;padding:10px 0 12px;font-size:13px;color:var(--mu);font-family:inherit}
+nav button b{display:block;font-size:20px;line-height:24px}
+nav button.on{color:var(--b);font-weight:700}
+.card{background:var(--card);border:1px solid var(--ln);border-radius:12px;padding:14px;margin-bottom:10px}
+.card h3{margin:0 0 8px;font-size:15px}
+.mu{color:var(--mu);font-size:13px}
+.row{display:flex;gap:8px;align-items:center}
+.btn{border:1px solid var(--b);background:var(--b);color:#fff;border-radius:10px;padding:10px 14px;font-size:15px;font-family:inherit}
+.btn.l{background:#fff;color:var(--b)}.btn.r{background:#fff;color:var(--red);border-color:var(--red)}
+.btn:disabled{opacity:.5}
+.btn.w{width:100%}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:2px 6px;background:#eef3fa;color:var(--b);margin-right:6px}
+.tag.red{background:#fdecea;color:var(--red)}
+pre.brief{white-space:pre-wrap;font-family:inherit;font-size:14px;margin:0;line-height:1.5}
+.code{font-size:40px;letter-spacing:6px;font-weight:700;text-align:center;margin:16px 0;color:var(--b)}
+#msgs .m{margin:8px 0;max-width:92%;padding:10px 12px;border-radius:12px;white-space:pre-wrap;word-break:break-word;font-size:15px;line-height:1.45}
+#msgs .me{margin-left:auto;background:var(--b);color:#fff}
+#msgs .cl{background:#fff;border:1px solid var(--ln)}
+#msgs .tool{font-size:12px;color:var(--mu);padding:2px 4px}
+#msgs .err{background:#fdecea;color:var(--red)}
+#msgs .wait{font-size:13px;color:var(--mu)}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.chips button{border:1px solid var(--ln);background:#fff;border-radius:16px;padding:6px 10px;font-size:13px;font-family:inherit}
+#box{position:fixed;left:0;right:0;bottom:62px;background:var(--bg);padding:8px 12px;border-top:1px solid var(--ln);display:flex;gap:8px;padding-bottom:calc(8px + env(safe-area-inset-bottom))}
+#box textarea{flex:1;border:1px solid var(--ln);border-radius:10px;padding:10px;font-size:15px;font-family:inherit;resize:none;height:46px;max-height:140px}
+.hide{display:none!important}
+.small{font-size:12px}
+</style>
+</head>
+<body>
+<header><h1>대경 업무앱</h1><span id="st"><i></i><span id="stT">연결 중</span></span></header>
+<main id="main">
+  <section id="v-pair" class="hide">
+    <div class="card">
+      <h3>이 휴대폰을 회사 PC에 등록</h3>
+      <p class="mu">처음 한 번만 하면 됩니다. 등록하면 이 휴대폰에서만 회사 PC 업무앱 기능을 쓸 수 있습니다.</p>
+      <button class="btn w" id="pairBtn">등록 요청하기</button>
+      <div id="pairWait" class="hide">
+        <div class="code" id="pairCode"></div>
+        <p class="mu">회사 PC에서 이 번호로 승인하면 자동으로 열립니다.<br>Claude Duet에 "폰연결 승인 <b id="pairCode2"></b>"이라고 말하면 됩니다.<br>번호는 30분 동안 유효합니다.</p>
+        <button class="btn l w" id="pairAgain">번호 새로 받기</button>
+      </div>
+      <p class="mu small" id="pairMsg"></p>
+    </div>
+  </section>
+  <section id="v-home" class="hide">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="mu" id="homeAt"></span><button class="btn l" id="homeRe">새로고침</button></div>
+    <div id="homeBody"><p class="mu">불러오는 중…</p></div>
+  </section>
+  <section id="v-inbox" class="hide">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="mu" id="inAt"></span><button class="btn l" id="inRe">새로고침</button></div>
+    <div id="inBody"><p class="mu">불러오는 중…</p></div>
+  </section>
+  <section id="v-chat" class="hide">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="mu" id="chatTitle">PC Claude에게 맡기기</span><button class="btn l" id="chatNew">새 대화</button></div>
+    <div class="chips" id="chips"></div>
+    <div id="msgs"></div>
+  </section>
+</main>
+<div id="box" class="hide"><textarea id="tx" placeholder="PC Claude에게 시킬 일"></textarea><button class="btn" id="send">보내기</button><button class="btn r hide" id="stop">멈춤</button></div>
+<nav id="nav" class="hide">
+  <button data-v="home"><b>☀</b>요약</button>
+  <button data-v="inbox"><b>✔</b>승인함</button>
+  <button data-v="chat"><b>💬</b>Claude 대화</button>
+</nav>
+<script>
+const CFG = {"topic": "dkapp/80b1f6582f9c8a2f882a1709", "pcpub": "BNR6rGR2ldduSiVmjE1TZvUIKI/FNyKMPujh32NX2V9v/liTc966IvsRJPGZcUoDbmTUxzgZe9haVfCh8Auh3Zk=", "brokers": ["wss://broker.hivemq.com:8884/mqtt", "wss://broker.emqx.io:8084/mqtt"]};
+//<core>
+// ── 공통(휴대폰·시험 둘 다 씀): MQTT(WebSocket) + 암호화 + 요청/응답 ──
+const te = new TextEncoder(), td = new TextDecoder();
+const b64e = u => { let s = ''; const a = new Uint8Array(u); for (let i = 0; i < a.length; i++) s += String.fromCharCode(a[i]); return btoa(s); };
+const b64d = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+const hex = u => [...new Uint8Array(u)].map(x => x.toString(16).padStart(2, '0')).join('');
+const S = globalThis.crypto.subtle;
+
+async function makeDevice() {
+  const kp = await S.generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']);
+  const pub = new Uint8Array(await S.exportKey('raw', kp.publicKey));
+  const pcPub = await S.importKey('raw', b64d(CFG.pcpub), { name: 'ECDH', namedCurve: 'P-256' }, false, []);
+  const z = await S.deriveBits({ name: 'ECDH', public: pcPub }, kp.privateKey, 256);
+  const hk = await S.importKey('raw', z, 'HKDF', false, ['deriveKey']);
+  const key = await S.deriveKey({ name: 'HKDF', hash: 'SHA-256', salt: te.encode('dk-app-v1'), info: te.encode('aes-key') }, hk, { name: 'AES-GCM', length: 256 }, false, ['encrypt', 'decrypt']);
+  const id = hex(await S.digest('SHA-256', pub)).slice(0, 16);
+  return { id, pub: b64e(pub), key };
+}
+async function seal(key, aad, obj) {
+  const n = globalThis.crypto.getRandomValues(new Uint8Array(12));
+  const c = await S.encrypt({ name: 'AES-GCM', iv: n, additionalData: te.encode(aad) }, key, te.encode(JSON.stringify(obj)));
+  return { n: b64e(n), c: b64e(c) };
+}
+async function unseal(key, aad, env) {
+  const p = await S.decrypt({ name: 'AES-GCM', iv: b64d(env.n), additionalData: te.encode(aad) }, key, b64d(env.c));
+  return JSON.parse(td.decode(p));
+}
+
+// 아주 작은 MQTT 3.1.1 (WebSocket, QoS 0)
+class Mqtt {
+  constructor(url, onMsg, onState) { this.url = url; this.onMsg = onMsg; this.onState = onState; this.buf = new Uint8Array(0); this.subs = []; this.pid = 0; }
+  static len(n) { const o = []; do { let d = n % 128; n = Math.floor(n / 128); if (n) d |= 128; o.push(d); } while (n); return o; }
+  static str(s) { const b = te.encode(s); return [b.length >> 8, b.length & 255, ...b]; }
+  pkt(first, body) { return new Uint8Array([first, ...Mqtt.len(body.length), ...body]); }
+  connect() {
+    return new Promise((ok, no) => {
+      const ws = new WebSocket(this.url, ['mqtt']); ws.binaryType = 'arraybuffer'; this.ws = ws;
+      const t = setTimeout(() => { no(new Error('시간 초과')); try { ws.close(); } catch {} }, 8000);
+      ws.onopen = () => { const cid = 'dkph' + hex(globalThis.crypto.getRandomValues(new Uint8Array(8))); ws.send(this.pkt(0x10, [0, 4, 77, 81, 84, 84, 4, 2, 0, 60, ...Mqtt.str(cid)])); };
+      ws.onmessage = e => {
+        const a = new Uint8Array(e.data), b = new Uint8Array(this.buf.length + a.length); b.set(this.buf); b.set(a, this.buf.length); this.buf = b;
+        for (;;) {
+          if (this.buf.length < 2) break;
+          let mult = 1, n = 0, i = 1, c;
+          do { if (i >= this.buf.length) return; c = this.buf[i++]; n += (c & 127) * mult; mult *= 128; } while (c & 128);
+          if (this.buf.length < i + n) break;
+          const first = this.buf[0], body = this.buf.slice(i, i + n); this.buf = this.buf.slice(i + n);
+          const ty = first >> 4;
+          if (ty === 2) { clearTimeout(t); if (body[1] === 0) { this.ping = setInterval(() => { try { ws.send(new Uint8Array([0xC0, 0])); } catch {} }, 30000); ok(); } else no(new Error('연결 거절')); }
+          if (ty === 3) { const tl = (body[0] << 8) | body[1]; let p = 2 + tl; if ((first >> 1) & 3) p += 2; this.onMsg(td.decode(body.slice(p))); }
+        }
+      };
+      ws.onclose = () => { clearTimeout(t); clearInterval(this.ping); this.onState && this.onState('closed'); no(new Error('연결 끊김')); };
+      ws.onerror = () => {};
+    });
+  }
+  subscribe(topic) { this.pid = this.pid % 65535 + 1; this.ws.send(this.pkt(0x82, [this.pid >> 8, this.pid & 255, ...Mqtt.str(topic), 0])); }
+  publish(topic, s) { this.ws.send(this.pkt(0x30, [...Mqtt.str(topic), ...te.encode(s)])); }
+  close() { try { this.ws.close(); } catch {} }
+}
+
+// 연결: 첫 중계가 안 되면 다음 중계. 끊기면 다시 붙음
+class Link {
+  constructor(dev, hooks = {}) { this.dev = dev; this.hooks = hooks; this.wait = new Map(); this.bi = 0; this.up = false; this.closed = false; }
+  async start() {
+    for (;;) {
+      if (this.closed) return;
+      const url = CFG.brokers[this.bi % CFG.brokers.length];
+      try {
+        const m = new Mqtt(url, s => this.got(s), st => { if (st === 'closed') { this.up = false; this.hooks.state && this.hooks.state(false); if (this.m === m && !this.closed) setTimeout(() => this.start(), 2000); } });
+        await m.connect(); this.m = m;
+        m.subscribe(`${CFG.topic}/r/${this.dev.id}`);
+        this.up = true; this.hooks.state && this.hooks.state(true, url); return;
+      } catch (e) { this.bi++; this.hooks.state && this.hooks.state(false); await new Promise(r => setTimeout(r, 1500)); }
+    }
+  }
+  async got(s) {
+    let env; try { env = JSON.parse(s); } catch { return; }
+    let msg; try { msg = await unseal(this.dev.key, 'r|' + this.dev.id, env); } catch { return; }
+    if (msg.re === 'push') return this.hooks.push && this.hooks.push(msg);
+    const w = this.wait.get(msg.re); if (w) { this.wait.delete(msg.re); w(msg); }
+  }
+  async ask(kind, args = {}, timeout = 15000, withPub = false) {
+    for (let i = 0; i < 40 && !this.up; i++) await new Promise(r => setTimeout(r, 250));
+    if (!this.up) return { ok: false, msg: '중계에 연결되지 않았습니다. 인터넷 연결을 확인하세요.' };
+    const id = hex(globalThis.crypto.getRandomValues(new Uint8Array(8)));
+    const env = { v: 1, d: this.dev.id, ...(await seal(this.dev.key, 'c|' + this.dev.id, { id, ts: Date.now(), kind, ...args })) };
+    if (withPub) env.p = this.dev.pub;
+    return new Promise(ok => {
+      const t = setTimeout(() => { this.wait.delete(id); ok({ ok: false, timeout: true, msg: '회사 PC가 답하지 않습니다(PC가 꺼졌거나 수신 프로그램이 안 켜져 있음).' }); }, timeout);
+      this.wait.set(id, r => { clearTimeout(t); ok(r); });
+      try { this.m.publish(`${CFG.topic}/c`, JSON.stringify(env)); } catch (e) { clearTimeout(t); this.wait.delete(id); ok({ ok: false, msg: '보내지 못했습니다: ' + e.message }); }
+    });
+  }
+  close() { this.closed = true; this.m && this.m.close(); }
+}
+//</core>
+
+// ── 휴대폰 화면 ──
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const ls = { get(k, d) { try { return JSON.parse(localStorage.getItem('dkapp_' + k)) ?? d; } catch { return d; } }, set(k, v) { localStorage.setItem('dkapp_' + k, JSON.stringify(v)); } };
+
+function idb(mode, fn) {
+  return new Promise((ok, no) => {
+    const r = indexedDB.open('dkapp', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('k');
+    r.onsuccess = () => { const tx = r.result.transaction('k', mode); const q = fn(tx.objectStore('k')); tx.oncomplete = () => ok(q && q.result); tx.onerror = () => no(tx.error); };
+    r.onerror = () => no(r.error);
+  });
+}
+const loadDev = () => idb('readonly', s => s.get('dev'));
+const saveDev = d => idb('readwrite', s => s.put(d, 'dev'));
+
+let dev, link, view = ls.get('view', 'home');
+function state(on) { $('st').className = on ? 'on' : 'bad'; $('stT').textContent = on ? '연결됨' : '연결 끊김'; }
+
+function show(v) {
+  view = v; ls.set('view', v);
+  for (const s of ['pair', 'home', 'inbox', 'chat']) $('v-' + s).classList.toggle('hide', s !== v);
+  $('nav').classList.toggle('hide', v === 'pair');
+  $('box').classList.toggle('hide', v !== 'chat');
+  document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
+  $('main').style.paddingBottom = v === 'chat' ? '150px' : '90px';
+  if (v === 'home') loadHome(); if (v === 'inbox') loadInbox(); if (v === 'chat') renderChat(true);
+}
+
+// 등록
+async function pair(newCode) {
+  let code = ls.get('pairCode', null);
+  if (!code || newCode) { code = String(100000 + (globalThis.crypto.getRandomValues(new Uint32Array(1))[0] % 900000)); ls.set('pairCode', code); }
+  $('pairCode').textContent = code.slice(0, 3) + ' ' + code.slice(3); $('pairCode2').textContent = code;
+  $('pairBtn').classList.add('hide'); $('pairWait').classList.remove('hide'); $('pairMsg').textContent = 'PC에 등록 요청을 보내는 중…';
+  const r = await link.ask('pair', { code, name: navigator.userAgent.match(/\(([^)]+)\)/)?.[1]?.slice(0, 40) || '휴대폰' }, 15000, true);
+  if (r.state === 'approved') return enter();
+  $('pairMsg').textContent = r.ok ? 'PC가 요청을 받았습니다. 승인을 기다리는 중…' : r.msg;
+  ls.set('pairSent', true);
+}
+let pairTimer;
+function watchPair() {
+  clearInterval(pairTimer);
+  pairTimer = setInterval(async () => {
+    if (view !== 'pair' || !ls.get('pairSent', false)) return;
+    const r = await link.ask('ping', {}, 8000);
+    if (r.ok) enter(); else if (r.state !== 'pending' && !r.timeout) $('pairMsg').textContent = r.msg || '';
+  }, 5000);
+}
+function enter() { clearInterval(pairTimer); ls.set('paired', true); ls.set('pairSent', false); show(view === 'pair' ? 'home' : view); }
+
+// 요약
+const D = s => { const d = new Date(s + 'T00:00:00'); return `${d.getMonth() + 1}/${d.getDate()}(${'일월화수목금토'[d.getDay()]})`; };
+async function loadHome() {
+  $('homeBody').innerHTML = '<p class="mu">불러오는 중…</p>';
+  const r = await link.ask('brief', {}, 30000);
+  if (!r.ok) { $('homeBody').innerHTML = `<div class="card"><p>${esc(r.msg)}</p></div>`; return checkPending(r); }
+  $('homeAt').textContent = '읽은 시각 ' + new Date().toTimeString().slice(0, 5);
+  const ev = (r.일정 || []).map(e => `<div>${e.날짜 === r.오늘 ? '<span class="tag">오늘</span>' : '<span class="tag">내일</span>'}${esc(e.시간 ? e.시간 + ' ' : '')}${esc(e.제목)}</div>`).join('') || '<p class="mu">오늘·내일 일정 없음</p>';
+  $('homeBody').innerHTML =
+    `<div class="card row" style="justify-content:space-around;text-align:center">
+       <div><div class="mu">승인함</div><b style="font-size:22px">${r.승인함 ?? '-'}</b></div>
+       <div><div class="mu">결제 미처리</div><b style="font-size:22px">${r.결제미처리 ?? '-'}</b></div></div>
+     <div class="card"><h3>오늘·내일 일정</h3>${ev}</div>
+     ${r.브리핑?.글 ? `<div class="card"><h3>아침 브리핑 <span class="mu">${esc(r.브리핑.날짜 || '')}</span></h3><pre class="brief">${esc(r.브리핑.글)}</pre></div>` : ''}`;
+}
+function checkPending(r) { if (r.state === 'pending') { ls.set('paired', false); show('pair'); } }
+
+// 승인함
+let armed = null;
+async function loadInbox() {
+  $('inBody').innerHTML = '<p class="mu">불러오는 중…</p>';
+  const r = await link.ask('inbox', {}, 30000);
+  if (!r.ok) { $('inBody').innerHTML = `<div class="card"><p>${esc(r.msg)}</p></div>`; return checkPending(r); }
+  $('inAt').textContent = `${r.count}건 · ${new Date().toTimeString().slice(0, 5)}`;
+  $('inBody').innerHTML = (r.items || []).map((c, i) => `<div class="card">
+      <div>${c.급함 ? `<span class="tag ${/지남|오늘/.test(c.급함) ? 'red' : ''}">${esc(c.급함)}</span>` : ''}<span class="tag">${esc(c.종류)}</span></div>
+      <h3 style="margin-top:6px">${esc(c.제목)}</h3><div class="mu">${esc(c.요약)}</div>
+      <div class="row" style="margin-top:10px"><button class="btn" data-i="${i}" data-a="승인">승인</button><button class="btn l" data-i="${i}" data-a="보류">보류</button><button class="btn r" data-i="${i}" data-a="반려">반려</button></div>
+      <div class="mu small" id="inMsg${i}"></div></div>`).join('') || '<div class="card"><p class="mu">승인할 것이 없습니다.</p></div>';
+  $('inBody').querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
+    const c = r.items[+b.dataset.i], a = b.dataset.a, k = c.id + a, out = $('inMsg' + b.dataset.i);
+    if (armed !== k) { armed = k; out.textContent = `'${a}'을 한 번 더 누르면 처리합니다.`; return; }
+    armed = null; out.textContent = '처리 중…';
+    const x = await link.ask('inbox_act', { card: c.id, act: a }, 60000);
+    out.textContent = x.text || x.msg || (x.ok ? '처리했습니다.' : '처리하지 못했습니다.');
+  });
+}
+
+// Claude 대화
+let chat = ls.get('chat', { sid: null, job: null, msgs: [], done: true, title: '' });
+const saveChat = () => ls.set('chat', chat);
+const CHIPS = ['이카운트 상태 확인해줘', '이번 주 부족한 원재료 알려줘', '판매입력 해줘: ', '구매입력 해줘: ', '지출결의서 초안 만들어줘', '저녁 보고 자료 모아줘', '오늘 승인함 정리해줘'];
+function renderChat(scroll) {
+  $('chatTitle').textContent = chat.title || 'PC Claude에게 맡기기';
+  $('msgs').innerHTML = chat.msgs.map(m => `<div class="m ${m.w}">${esc(m.t)}</div>`).join('') + (chat.job && !chat.done ? '<div class="m wait">PC Claude가 일하는 중…</div>' : '');
+  $('send').disabled = !!(chat.job && !chat.done); $('stop').classList.toggle('hide', !(chat.job && !chat.done));
+  if (scroll) $('main').scrollTop = $('main').scrollHeight;
+}
+function absorb(v) {
+  if (!v || v.job !== chat.job) return;
+  const have = chat.msgs.length - chat.base;
+  if (v.from > have) return;   // 중간 것을 놓침 → 5초마다 묻기(poll)가 채움
+  const extra = v.msgs.slice(have - v.from);
+  chat.msgs.push(...extra);
+  if (v.sid) chat.sid = v.sid;
+  if (v.done) chat.done = true;
+  saveChat(); renderChat(true);
+}
+async function send() {
+  const t = $('tx').value.trim(); if (!t || (chat.job && !chat.done)) return;
+  if (!chat.msgs.length) chat.title = t.slice(0, 30);
+  chat.msgs.push({ w: 'me', t }); $('tx').value = ''; renderChat(true);
+  const r = await link.ask('chat', { text: t, sid: chat.sid }, 20000);
+  if (!r.ok) { chat.msgs.push({ w: 'err', t: r.msg }); saveChat(); renderChat(true); return checkPending(r); }
+  chat.job = r.job; chat.done = false; chat.base = chat.msgs.length; saveChat(); renderChat(true);
+}
+let polling = false;
+async function poll() {
+  if (polling || !chat.job || chat.done || !link?.up) return; polling = true;
+  try { const v = await link.ask('chat_get', { job: chat.job, from: chat.msgs.length - chat.base }, 10000); if (v.ok) absorb(v); else if (!v.timeout && v.msg) { chat.msgs.push({ w: 'err', t: v.msg }); chat.done = true; saveChat(); renderChat(true); } } finally { polling = false; }
+}
+
+async function main() {
+  if (!globalThis.crypto?.subtle) { document.body.innerHTML = '<p style="padding:20px">이 브라우저에서는 열 수 없습니다(https 필요).</p>'; return; }
+  dev = await loadDev().catch(() => null);
+  if (!dev) { dev = await makeDevice(); await saveDev(dev); }
+  link = new Link(dev, { state, push: m => absorb(m) });
+  link.start();
+  $('chips').innerHTML = CHIPS.map(c => `<button>${esc(c)}</button>`).join('');
+  $('chips').querySelectorAll('button').forEach(b => b.onclick = () => { $('tx').value = b.textContent; $('tx').focus(); });
+  document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.v));
+  $('pairBtn').onclick = () => pair(false); $('pairAgain').onclick = () => pair(true);
+  $('homeRe').onclick = loadHome; $('inRe').onclick = loadInbox;
+  $('send').onclick = send; $('stop').onclick = () => link.ask('chat_stop', { job: chat.job });
+  $('chatNew').onclick = () => { if (chat.job && !chat.done) return; chat = { sid: null, job: null, msgs: [], done: true, title: '' }; saveChat(); renderChat(); };
+  setInterval(poll, 5000);
+  watchPair();
+  if (!ls.get('paired', false)) { show('pair'); if (ls.get('pairSent', false)) pair(false); }
+  else show(view === 'pair' ? 'home' : view);
+}
+main();
+</script>
+</body>
+</html>
