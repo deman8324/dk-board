@@ -64,6 +64,18 @@ pre.brief{white-space:pre-wrap;font-family:inherit;font-size:14px;margin:0;line-
 .pcTools{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:6px}
 .pcTools .btn{padding:8px 11px;font-size:14px}
 .pcTools .btn.on{background:var(--b);color:#fff}
+.todo{padding:12px 14px}
+.todo .t{font-size:15px;line-height:1.4;word-break:break-word}
+.todo .row{margin-top:10px;flex-wrap:wrap}
+.todo .btn{padding:8px 14px;font-size:14px}
+.todo.off .t{color:var(--mu)}
+.todo .who{flex:1;min-width:120px;border:1px solid var(--ln);border-radius:10px;padding:9px 10px;font-size:15px;font-family:inherit}
+.tabs2{display:flex;gap:6px;margin-bottom:8px}
+.tabs2 button{flex:1;border:1px solid var(--b);background:#fff;color:var(--b);border-radius:8px;padding:8px 0;font-size:14px;font-family:inherit}
+.tabs2 button.on{background:var(--b);color:#fff}
+#tdAdd{display:flex;gap:6px;margin-bottom:10px}
+#tdAdd input,#tdAdd select{border:1px solid var(--ln);border-radius:10px;padding:9px 8px;font-size:15px;font-family:inherit;background:#fff}
+#tdAdd input{flex:1;min-width:0}
 .hide{display:none!important}
 .small{font-size:12px}
 </style>
@@ -92,6 +104,14 @@ pre.brief{white-space:pre-wrap;font-family:inherit;font-size:14px;margin:0;line-
     <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="mu" id="inAt"></span><button class="btn l" id="inRe">새로고침</button></div>
     <div id="inBody"><p class="mu">불러오는 중…</p></div>
   </section>
+  <section id="v-todo" class="hide">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="mu" id="tdAt"></span><button class="btn l" id="tdRe">새로고침</button></div>
+    <div class="tabs2" id="tdTabs"><button data-m="open" class="on">남은 일</button><button data-m="old">7일 넘은 일</button><button data-m="done">끝낸 일</button></div>
+    <div id="tdAdd"><input id="tdNew" placeholder="새 할일" enterkeyhint="done"><select id="tdCat" aria-label="분류"><option>생산</option><option>출고</option><option>구매</option><option>회계</option><option>결재</option><option>거래처</option><option>HACCP</option><option>보고</option><option>업무앱</option><option>자동화</option><option selected>기타</option></select><button class="btn" id="tdAddGo">추가</button></div>
+    <p class="mu small" id="tdMsg" style="margin:0 0 8px"></p>
+    <div id="tdBody"><p class="mu">불러오는 중…</p></div>
+    <p class="mu small">[끝]은 바로 닫힙니다. 잘못 눌렀으면 '끝낸 일'에서 [다시 열기]를 누르세요. [버림]은 한 번 더 눌러야 처리됩니다.</p>
+  </section>
   <section id="v-chat" class="hide">
     <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="mu" id="chatTitle">PC Claude에게 맡기기</span><button class="btn l" id="chatNew">새 대화</button></div>
     <p class="mu small" style="margin:0 0 6px">업무앱 메뉴 (누르면 업무앱과 같은 지침이 붙습니다)</p>
@@ -114,6 +134,7 @@ pre.brief{white-space:pre-wrap;font-family:inherit;font-size:14px;margin:0;line-
 <nav id="nav" class="hide">
   <button data-v="home"><b>☀</b>요약</button>
   <button data-v="inbox"><b>✔</b>승인함</button>
+  <button data-v="todo"><b>📌</b>할일</button>
   <button data-v="chat"><b>💬</b>Claude 대화</button>
   <button data-v="pc"><b>🖥</b>PC 화면</button>
 </nav>
@@ -241,13 +262,13 @@ function show(v, noload) {
   view = v; ls.set('view', v);
   $('mic').classList.toggle('hide', v === 'pair' || v === 'pc');
   if (v !== 'pc') pcCancel();
-  for (const s of ['pair', 'home', 'inbox', 'chat', 'pc']) $('v-' + s).classList.toggle('hide', s !== v);
+  for (const s of ['pair', 'home', 'inbox', 'todo', 'chat', 'pc']) $('v-' + s).classList.toggle('hide', s !== v);
   $('nav').classList.toggle('hide', v === 'pair');
   $('box').classList.toggle('hide', v !== 'chat');
   document.querySelectorAll('nav button').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   $('main').style.paddingBottom = v === 'chat' ? '150px' : '90px';
   if (noload) return;
-  if (v === 'home') loadHome(); if (v === 'inbox') loadInbox(); if (v === 'chat') renderChat(true); if (v === 'pc') pcShot();
+  if (v === 'home') loadHome(); if (v === 'inbox') loadInbox(); if (v === 'todo') loadTodo(); if (v === 'chat') renderChat(true); if (v === 'pc') pcShot();
 }
 
 // 등록
@@ -283,6 +304,7 @@ async function loadHome() {
   $('homeBody').innerHTML =
     `<div class="card row" style="justify-content:space-around;text-align:center">
        <div><div class="mu">승인함</div><b style="font-size:22px">${r.승인함 ?? '-'}</b></div>
+       <div><div class="mu">할일</div><b style="font-size:22px">${r.할일 ?? '-'}</b></div>
        <div><div class="mu">결제 미처리</div><b style="font-size:22px">${r.결제미처리 ?? '-'}</b></div></div>
      <div class="card"><h3>오늘·내일 일정</h3>${ev}</div>
      ${r.브리핑?.글 ? `<div class="card"><h3>아침 브리핑 <span class="mu">${esc(r.브리핑.날짜 || '')}</span></h3><pre class="brief">${esc(r.브리핑.글)}</pre></div>` : ''}`;
@@ -312,8 +334,62 @@ async function loadInbox() {
   return r;
 }
 
+// 할일 (2026-12-17) — PC 업무앱 '진행 건·할일'과 같은 목록(할일.js). 번호는 바뀌지 않음
+let todos = [], tdMode = 'open', tdArmed = null;
+const ymdL = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+const dayN = s => Math.round((new Date(ymdL(new Date()) + 'T00:00:00') - new Date(s + 'T00:00:00')) / 864e5);
+const md = s => s ? `${+s.slice(5, 7)}/${+s.slice(8, 10)}` : '';
+async function loadTodo() {
+  if (!todos.length) $('tdBody').innerHTML = '<p class="mu">불러오는 중…</p>';
+  const r = await link.ask('todo', {}, 30000);
+  if (!r.ok) { $('tdBody').innerHTML = `<div class="card"><p>${esc(r.msg || r.error)}</p></div>`; return checkPending(r); }
+  todos = r.items || []; renderTodo();
+  $('tdAt').textContent = '읽은 시각 ' + new Date().toTimeString().slice(0, 5);
+  return r;
+}
+function renderTodo() {
+  const open = todos.filter(x => x.상태 === '열림'), old = open.filter(x => dayN(x.처음) >= 7);
+  document.querySelectorAll('#tdTabs button').forEach(b => {
+    b.classList.toggle('on', b.dataset.m === tdMode);
+    b.textContent = { open: `남은 일 ${open.length}`, old: `7일 넘은 일 ${old.length}`, done: '끝낸 일' }[b.dataset.m];
+  });
+  $('tdAdd').classList.toggle('hide', tdMode === 'done');
+  const rows = tdMode === 'done' ? todos.filter(x => x.상태 !== '열림').sort((a, b) => (b.끝낸날 || '').localeCompare(a.끝낸날 || '') || b.번호 - a.번호).slice(0, 40)
+    : (tdMode === 'old' ? old : open).slice().sort((a, b) => a.처음.localeCompare(b.처음) || a.번호 - b.번호);
+  $('tdBody').innerHTML = rows.map(x => { const n = dayN(x.처음), on = x.상태 === '열림'; return `<div class="card todo${on ? '' : ' off'}" data-n="${x.번호}">
+      <div><span class="tag">#${x.번호}</span><span class="tag">${esc(x.분류)}</span>${on ? `<span class="tag ${n >= 7 ? 'red' : ''}">${md(x.처음)} · ${n}일째</span>` : `<span class="tag">${esc(x.상태)}${x.맡은사람 ? ' → ' + esc(x.맡은사람) : ''} ${md(x.끝낸날)}</span>`}</div>
+      <div class="t" style="margin-top:6px">${esc(x.내용)}</div>${x.메모 ? `<div class="mu small">${esc(x.메모)}</div>` : ''}
+      <div class="row">${on ? '<button class="btn" data-a="끝">끝</button><button class="btn l" data-a="넘김">넘김</button><button class="btn r" data-a="버림">버림</button>' : '<button class="btn l" data-a="다시">다시 열기</button>'}</div></div>`; }).join('')
+    || `<div class="card"><p class="mu">${tdMode === 'done' ? '끝낸 일이 없습니다.' : '남은 할일이 없습니다.'}</p></div>`;
+}
+async function todoAct(args, card) {
+  if (card) card.querySelectorAll('button,input').forEach(b => b.disabled = true);
+  $('tdMsg').textContent = '처리 중…';
+  const r = await link.ask('todo_act', args, 30000);
+  $('tdMsg').textContent = r.text || r.msg || r.error || (r.ok ? '처리했습니다.' : '처리하지 못했습니다.');
+  if (r.ok) await loadTodo(); else { checkPending(r); renderTodo(); }
+  return r.ok;
+}
+function todoClick(e) {
+  const b = e.target.closest('button[data-a]'); if (!b) return;
+  const card = b.closest('.todo'), n = +card.dataset.n, a = b.dataset.a;
+  if (a === '넘김') {
+    card.querySelector('.row').innerHTML = '<input class="who" placeholder="누구에게 (예: 박성현)" enterkeyhint="done"><button class="btn" data-a="넘기기">넘기기</button><button class="btn l" data-a="취소">취소</button>';
+    card.querySelector('.who').focus(); return;
+  }
+  if (a === '취소') return renderTodo();
+  if (a === '넘기기') { const who = card.querySelector('.who').value.trim(); if (!who) { $('tdMsg').textContent = '넘길 사람을 적어 주세요.'; return; } return todoAct({ act: '맡김', n, text: who }, card); }
+  if (a === '버림' && tdArmed !== n) { tdArmed = n; $('tdMsg').textContent = `#${n} [버림]을 한 번 더 누르면 버립니다.`; return; }
+  tdArmed = null;
+  todoAct({ act: a, n }, card);   // 끝·버림·다시
+}
+async function todoAdd() {
+  const t = $('tdNew').value.trim(); if (!t) return;
+  if (await todoAct({ act: '추가', text: t, cat: $('tdCat').value })) $('tdNew').value = '';
+}
+
 // Claude 대화
-let chat = ls.get('chat', { sid: null, job: null, msgs: [], done: true, title: '' });
+let chat =ls.get('chat', { sid: null, job: null, msgs: [], done: true, title: '' });
 const saveChat = () => ls.set('chat', chat);
 const CHIPS = ['이카운트 상태 확인해줘', '이번 주 부족한 원재료 알려줘', '저녁 보고 자료 모아줘', '오늘 승인함 정리해줘'];
 const MENUS = (CFG && CFG.menus) || [];
@@ -509,6 +585,10 @@ async function main() {
   document.querySelectorAll('nav button').forEach(b => b.onclick = () => show(b.dataset.v));
   $('pairBtn').onclick = () => pair(false); $('pairAgain').onclick = () => pair(true);
   $('homeRe').onclick = loadHome; $('inRe').onclick = loadInbox;
+  $('tdRe').onclick = loadTodo; $('tdBody').onclick = todoClick; $('tdAddGo').onclick = todoAdd;
+  $('tdNew').onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); todoAdd(); } };
+  $('tdBody').onkeydown = e => { if (e.target.classList.contains('who') && e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.closest('.todo').querySelector('[data-a="넘기기"]').click(); } };
+  $('tdTabs').onclick = e => { const b = e.target.closest('button'); if (b) { tdMode = b.dataset.m; tdArmed = null; renderTodo(); } };
   $('pcImg').onclick = pcTap; $('pcGo').onclick = pcGo; $('pcNo').onclick = pcCancel; $('pcRe').onclick = pcShot;
   $('pcZoom').onclick = () => { if (pc.reg) { pc.reg = null; pc.pick = false; pcShot(); } else { pc.pick = !pc.pick; pcCancel(); pcBtns(); pcInfo(pc.pick ? '확대할 곳을 탭하세요' : '누를 곳을 탭하세요'); } };
   $('pcUp').onclick = () => pcScroll(3); $('pcDn').onclick = () => pcScroll(-3);
