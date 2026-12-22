@@ -76,6 +76,15 @@ pre.brief{white-space:pre-wrap;font-family:inherit;font-size:14px;margin:0;line-
 #tdAdd{display:flex;gap:6px;margin-bottom:10px}
 #tdAdd input,#tdAdd select{border:1px solid var(--ln);border-radius:10px;padding:9px 8px;font-size:15px;font-family:inherit;background:#fff}
 #tdAdd input{flex:1;min-width:0}
+.buy label{font-size:14px;display:flex;align-items:center;gap:6px}
+.buy input:not([type=checkbox]),.buy select{border:1px solid var(--ln);border-radius:8px;padding:8px;font-size:16px;font-family:inherit;background:#fff;min-width:0}
+.buy input[type=checkbox]{width:22px;height:22px;flex:none}
+.buy .ln{border-top:1px solid var(--ln);padding:10px 0}
+.buy .nm{font-size:15px;font-weight:600;word-break:break-word}
+.buy .f{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.buy .f input[type=number]{width:96px}
+.buy .hit{display:block;width:100%;text-align:left;border:1px solid var(--ln);background:#fff;border-radius:8px;padding:10px;font-size:15px;font-family:inherit;margin-top:6px}
+.buy .wn{color:var(--amb);font-size:13px;margin:6px 0}
+.buy.nop .pr{display:none!important}
 .hide{display:none!important}
 .small{font-size:12px}
 </style>
@@ -319,11 +328,12 @@ async function loadInbox() {
   const r = await link.ask('inbox', {}, 30000);
   if (!r.ok) { $('inBody').innerHTML = `<div class="card"><p>${esc(r.msg)}</p></div>`; return checkPending(r); }
   $('inAt').textContent = `${r.count}건 · ${new Date().toTimeString().slice(0, 5)}`;
-  $('inBody').innerHTML = (r.items || []).map((c, i) => `<div class="card">
+  $('inBody').innerHTML = (r.items || []).map((c, i) => c.종류 === '구매' ? buyCard(c) : `<div class="card">
       <div>${c.급함 ? `<span class="tag ${/지남|오늘/.test(c.급함) ? 'red' : ''}">${esc(c.급함)}</span>` : ''}<span class="tag">${esc(c.종류)}</span></div>
       <h3 style="margin-top:6px">${esc(c.제목)}</h3><div class="mu">${esc(c.요약)}</div>
       <div class="row" style="margin-top:10px"><button class="btn" data-i="${i}" data-a="승인">승인</button><button class="btn l" data-i="${i}" data-a="보류">보류</button><button class="btn r" data-i="${i}" data-a="반려">반려</button></div>
       <div class="mu small" id="inMsg${i}"></div></div>`).join('') || '<div class="card"><p class="mu">승인할 것이 없습니다.</p></div>';
+  $('inBody').querySelectorAll('.buy').forEach(el => buyBind(el, r.items.find(c => c.id === el.dataset.id)));
   $('inBody').querySelectorAll('button[data-a]').forEach(b => b.onclick = async () => {
     const c = r.items[+b.dataset.i], a = b.dataset.a, k = c.id + a, out = $('inMsg' + b.dataset.i);
     if (armed !== k) { armed = k; out.textContent = `'${a}'을 한 번 더 누르면 처리합니다.`; return; }
@@ -332,6 +342,67 @@ async function loadInbox() {
     out.textContent = x.text || x.msg || (x.ok ? '처리했습니다.' : '처리하지 못했습니다.');
   });
   return r;
+}
+
+// 구매 카드 (2026-12-22): 명세서에서 넣을 품목·단가를 고르고 미리보기 → 이카운트 저장. PC 업무앱과 같은 구매카드.py
+const won = n => Math.round(n || 0).toLocaleString('ko-KR');
+function buyCard(x) {
+  const c = x.내용;
+  return `<div class="card buy ${c.단가방식 === '없이' ? 'nop' : ''}" data-id="${esc(x.id)}"><div><span class="tag red">구매</span></div>
+    <h3 style="margin-top:6px">${esc(x.제목)}</h3><div class="mu">이카운트에 넣을 품목만 체크하세요.</div>
+    ${[...c.경고, ...c.비슷한전표.map(h => '비슷한 전표가 이미 있습니다: ' + h)].map(w => `<div class="wn">${esc(w)}</div>`).join('')}
+    <div class="f"><label>날짜 <input type="date" class="day" value="${esc(c.날짜)}"></label>
+      <label>단가 <select class="how"><option value="없이" ${c.단가방식 === '없이' ? 'selected' : ''}>없이 수량만</option><option value="넣기" ${c.단가방식 === '없이' ? '' : 'selected'}>넣기</option></select></label>
+      <label>거래처 코드 <input class="cust" value="${esc(c.거래처코드)}" style="width:130px"></label></div>
+    <div style="margin-top:10px">${c.줄.map((l, i) => `<div class="ln" data-i="${i}" data-c="${esc(l.코드)}"><label><input type="checkbox" class="on" ${l.체크 ? 'checked' : ''}><span class="nm">${esc(l.품명)}</span></label>
+      <div class="mu small">명세서 ${l.원수량 ?? '?'}개${l.원금액 == null ? '' : ' · ' + won(l.원금액) + '원'}</div>
+      <div class="f"><button class="btn l pick" style="padding:8px 10px;font-size:14px">${l.코드 ? esc(l.이름) : '이카운트 품목 고르기'}</button></div><div class="find hide"><div class="f"><input class="w" placeholder="품목 이름" style="flex:1"><button class="btn go">찾기</button></div><div class="hits"></div></div>
+      <div class="f"><label>수량 <input type="number" inputmode="decimal" min="0" step="any" class="q" value="${l.수량}"></label><label class="pr">단가 <input type="number" inputmode="decimal" min="0" step="any" class="p" value="${l.단가}"></label><label class="pr"><input type="checkbox" class="t" ${l.과세 ? 'checked' : ''}>부가세</label></div>
+      ${l.확인.map(w => `<div class="wn">${esc(w)}</div>`).join('')}</div>`).join('')}</div>
+    <pre class="brief pv hide" style="background:#f4f6f9;padding:10px;border-radius:8px"></pre><label class="dupL hide wn"><input type="checkbox" class="dup"> 중복이 아닌 것을 확인했습니다</label>
+    <div class="row" style="margin-top:10px;flex-wrap:wrap"><button class="btn l pre">미리보기</button><button class="btn sv" disabled>이카운트에 저장</button><button class="btn r no">입력 안 함</button></div><div class="mu small ms"></div></div>`;
+}
+function buyBind(el, x) {
+  const f = s => el.querySelector(s), ms = f('.ms'), lines = [...el.querySelectorAll('.ln')];
+  let noArm = false, busy = false;
+  const dirty = () => { f('.sv').disabled = true; f('.pv').classList.add('hide'); ms.textContent = ''; f('.dupL').classList.add('hide'); f('.dup').checked = false; };
+  el.oninput = e => {
+    if (e.target.classList.contains('dup')) { f('.sv').disabled = !e.target.checked; return; }
+    if (e.target.classList.contains('w')) return;
+    dirty(); el.classList.toggle('nop', f('.how').value === '없이');
+  };
+  lines.forEach(ln => {
+    const z = s => ln.querySelector(s);
+    z('.pick').onclick = () => { z('.find').classList.toggle('hide'); if (!z('.find').classList.contains('hide')) z('.w').focus(); };
+    z('.go').onclick = async () => {
+      z('.hits').textContent = '찾는 중…';
+      const r = await link.ask('buy', { mode: '품목찾기', word: z('.w').value.trim() }, 60000);
+      z('.hits').innerHTML = !r.ok ? esc(r.msg) : r.품목.map(i => `<button class="hit" data-c="${esc(i.코드)}">${esc(i.이름)} <span class="mu small">${esc(i.코드)}</span></button>`).join('') || '<div class="mu">찾는 품목이 없습니다.</div>';
+      z('.hits').querySelectorAll('.hit').forEach(b => b.onclick = () => { ln.dataset.c = b.dataset.c; z('.pick').textContent = b.firstChild.textContent.trim(); z('.on').checked = true; z('.find').classList.add('hide'); dirty(); });
+    };
+  });
+  const go = async mode => {
+    if (busy) return;
+    const L = lines.filter(l => l.querySelector('.on').checked).map(l => ({ i: +l.dataset.i, 코드: l.dataset.c, 수량: +l.querySelector('.q').value, 단가: +l.querySelector('.p').value, 과세: l.querySelector('.t').checked }));
+    if (!L.length) { ms.textContent = '넣을 품목을 하나 이상 체크하세요.'; return; }
+    const body = { 거래처코드: f('.cust').value.trim(), 날짜: f('.day').value, 단가방식: f('.how').value, 줄: L, 중복확인: f('.dup').checked };
+    const all = [...el.querySelectorAll('button,input,select')], was = all.map(b => b.disabled);
+    busy = true; all.forEach(b => b.disabled = true);
+    ms.textContent = mode === '저장' ? '이카운트에 저장하고 전표를 확인하는 중입니다. 1~2분 걸립니다. 화면을 끄지 마세요.' : '이미 넣은 전표가 있는지 확인하는 중입니다. 1~2분 걸립니다.';
+    const r = await link.ask('buy', { mode, card: x.id, body }, 430000);
+    busy = false;
+    if (mode === '저장') { ms.textContent = r.timeout ? '답을 받지 못했습니다. 다시 저장하지 말고 [새로고침]을 눌러 확인하세요.' : r.msg; return; }   // 저장 뒤에는 버튼을 다시 열지 않음
+    all.forEach((b, i) => b.disabled = was[i]);
+    f('.pv').classList.remove('hide'); f('.pv').textContent = r.ok ? r.글 : r.msg;
+    f('.dupL').classList.toggle('hide', !(r.ok && r.중복확인필요)); f('.dup').checked = false; f('.sv').disabled = !(r.ok && r.저장가능 && !r.중복확인필요);
+    ms.textContent = !r.ok ? '위 내용을 보고 고쳐 주세요.' : r.중복확인필요 ? '위 내용을 확인하고 체크해야 저장할 수 있습니다.' : '내용이 맞으면 저장하세요.';
+  };
+  f('.pre').onclick = () => go('미리보기'); f('.sv').onclick = () => go('저장');
+  f('.no').onclick = async () => {
+    if (!noArm) { noArm = true; ms.textContent = "'입력 안 함'을 한 번 더 누르면 카드가 닫힙니다."; return; }
+    const r = await link.ask('inbox_act', { card: x.id, act: '반려' }, 60000);
+    ms.textContent = r.ok ? '입력하지 않는 것으로 닫았습니다.' : r.msg || r.error;
+  };
 }
 
 // 할일 (2026-12-17) — PC 업무앱 '진행 건·할일'과 같은 목록(할일.js). 번호는 바뀌지 않음
